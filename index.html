@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LingvoGameOS — тест 1</title>
+
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      background: #f4efe5;
+      color: #16333d;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+
+    .card {
+      width: min(100%, 380px);
+      padding: 32px;
+      background: #fffdf8;
+      border-radius: 24px;
+      box-shadow: 0 24px 60px -30px rgba(14, 43, 52, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 24px;
+      font-family: Georgia, serif;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .buttons {
+      display: grid;
+      gap: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 14px 20px;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      background: #123843;
+      color: #fff9ef;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #1a4b58; }
+
+    .btn:focus-visible {
+      outline: 3px solid #e4a23f;
+      outline-offset: 3px;
+    }
+
+    .btn--second {
+      border-color: #d8cfbf;
+      background: #f8f2e7;
+      color: #16333d;
+    }
+
+    .btn--second:hover { background: #efe7d8; }
+
+    #result {
+      margin: 0 0 4px;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    /* Всплывающее окно с переводом */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      width: min(calc(100% - 32px), 400px);
+      padding: 18px 20px;
+      overflow: hidden;
+      border-radius: 16px;
+      background: #123843;
+      color: #fff9ef;
+      box-shadow: 0 20px 50px -20px rgba(4, 20, 26, 0.7);
+      font-size: 18px;
+      font-weight: 600;
+      text-align: center;
+      transform: translateX(-50%);
+      animation: toast-in 0.2s ease-out;
+    }
+
+    .toast__bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: #e4a23f;
+      transform-origin: left;
+    }
+
+    @keyframes shrink {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+
+    @keyframes toast-in {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 12px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <h1>LingvoGameOS</h1>
+
+    <!-- Первый экран: две кнопки -->
+    <div class="buttons" id="home">
+      <button class="btn" type="button" data-action="play">Начать играть</button>
+      <button class="btn btn--second" type="button" data-action="join">Присоединиться</button>
+    </div>
+
+    <!-- Второй экран: результат и кнопка «Назад» -->
+    <div class="buttons" id="second" hidden>
+      <p id="result"></p>
+      <button class="btn" type="button" data-action="back">Назад</button>
+    </div>
+  </main>
+
+  <!-- Всплывающее окно: одна фраза перевода и полоска времени -->
+  <div class="toast" id="toast" role="status" hidden>
+    <span id="toast-text"></span>
+    <div class="toast__bar" id="toast-bar"></div>
+  </div>
+
+  <script>
+    // Сколько миллисекунд окно с переводом остаётся на экране.
+    const DURATION = 3000;
+
+    // Одна фраза перевода для каждой кнопки.
+    const translations = {
+      play: "Start playing",
+      join: "Join",
+      back: "Back",
+    };
+
+    const toast = document.getElementById("toast");
+    const toastText = document.getElementById("toast-text");
+    const toastBar = document.getElementById("toast-bar");
+    const home = document.getElementById("home");
+    const second = document.getElementById("second");
+    const result = document.getElementById("result");
+
+    // Таймер текущего отложенного действия. Пока он идёт, кнопки не реагируют.
+    let timer = null;
+
+    document.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action]");
+      if (!button || timer) return;
+
+      start(button.dataset.action);
+    });
+
+    function start(action) {
+      // 1. Показываем перевод надписи нажатой кнопки.
+      toastText.textContent = translations[action];
+      toast.hidden = false;
+
+      // Перезапускаем полоску времени.
+      toastBar.style.animation = "none";
+      void toastBar.offsetWidth;
+      toastBar.style.animation = "shrink " + DURATION + "ms linear forwards";
+
+      // 2. Когда окно исчезло, выполняем действие.
+      timer = setTimeout(() => {
+        toast.hidden = true;
+        timer = null;
+
+        if (action === "back") {
+          // Возвращаемся на первый экран.
+          second.hidden = true;
+          home.hidden = false;
+        } else {
+          // Открываем второй экран.
+          result.textContent = action === "play"
+            ? "Вы нажали «Начать играть»"
+            : "Вы нажали «Присоединиться»";
+          home.hidden = true;
+          second.hidden = false;
+        }
+      }, DURATION);
+    }
+  </script>
+</body>
+</html>
