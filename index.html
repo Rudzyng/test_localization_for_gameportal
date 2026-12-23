@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="os">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LingvoGameOS — тест 1</title>
+  <title>LingvoGameOS</title>
 
   <style>
     * { box-sizing: border-box; }
@@ -78,10 +78,9 @@
 
     /* Всплывающее окно с переводом */
     .toast {
-      position: fixed;
-      bottom: 28px;
-      left: 50%;
-      width: min(calc(100% - 32px), 400px);
+      position: absolute;
+      width: 200px;
+      max-width: calc(100vw - 32px);
       padding: 18px 20px;
       overflow: hidden;
       border-radius: 16px;
@@ -91,7 +90,6 @@
       font-size: 18px;
       font-weight: 600;
       text-align: center;
-      transform: translateX(-50%);
       animation: toast-in 0.2s ease-out;
     }
 
@@ -113,11 +111,11 @@
     @keyframes toast-in {
       from {
         opacity: 0;
-        transform: translate(-50%, 12px);
+        transform: translateY(-8px);
       }
       to {
         opacity: 1;
-        transform: translate(-50%, 0);
+        transform: translateY(0);
       }
     }
   </style>
@@ -129,20 +127,20 @@
 
     <!-- Первый экран: две кнопки -->
     <div class="buttons" id="home">
-      <button class="btn" type="button" data-action="play">Начать играть</button>
-      <button class="btn btn--second" type="button" data-action="join">Присоединиться</button>
+      <button class="btn" type="button" data-action="play">Хъазт райдайын</button>
+      <button class="btn btn--second" type="button" data-action="join">Бафтын</button>
     </div>
 
-    <!-- Второй экран: результат и кнопка «Назад» -->
+    <!-- Второй экран: результат и кнопка возврата -->
     <div class="buttons" id="second" hidden>
       <p id="result"></p>
-      <button class="btn" type="button" data-action="back">Назад</button>
+      <button class="btn" type="button" data-action="back">Фæстæмæ</button>
     </div>
   </main>
 
   <!-- Всплывающее окно: одна фраза перевода и полоска времени -->
   <div class="toast" id="toast" role="status" hidden>
-    <span id="toast-text"></span>
+    <span id="toast-text" lang="ru"></span>
     <div class="toast__bar" id="toast-bar"></div>
   </div>
 
@@ -150,11 +148,17 @@
     // Сколько миллисекунд окно с переводом остаётся на экране.
     const DURATION = 3000;
 
-    // Одна фраза перевода для каждой кнопки.
+    // Русский перевод осетинских надписей на кнопках.
     const translations = {
-      play: "Start playing",
-      join: "Join",
-      back: "Back",
+      play: "Начать играть",
+      join: "Присоединиться",
+      back: "Назад",
+    };
+
+    // Что показываем на втором экране после выбора действия.
+    const results = {
+      play: "Хъазт райдайын",
+      join: "Бафтын",
     };
 
     const toast = document.getElementById("toast");
@@ -171,13 +175,41 @@
       const button = event.target.closest("[data-action]");
       if (!button || timer) return;
 
-      start(button.dataset.action);
+      start(button.dataset.action, button);
     });
 
-    function start(action) {
-      // 1. Показываем перевод надписи нажатой кнопки.
+    // Ставим окно сразу под нажатой кнопкой и делаем его той же ширины.
+    function placeToast(button) {
+      const gap = 8;
+      const margin = 16;
+      const rect = button.getBoundingClientRect();
+      const pageLeft = window.scrollX;
+      const pageTop = window.scrollY;
+      const pageWidth = document.documentElement.clientWidth;
+      const pageHeight = window.innerHeight;
+
+      const width = Math.min(rect.width, pageWidth - margin * 2);
+      const left = Math.max(
+        pageLeft + margin,
+        Math.min(rect.left + pageLeft, pageLeft + pageWidth - margin - width)
+      );
+
+      let top = rect.bottom + pageTop + gap;
+      // Если снизу окно не помещается, показываем его над кнопкой.
+      if (rect.bottom + gap + toast.offsetHeight > pageHeight - margin) {
+        top = rect.top + pageTop - gap - toast.offsetHeight;
+      }
+
+      toast.style.left = left + "px";
+      toast.style.top = Math.max(pageTop + margin, top) + "px";
+      toast.style.width = width + "px";
+    }
+
+    function start(action, button) {
+      // 1. Показываем перевод надписи нажатой кнопки сразу под ней.
       toastText.textContent = translations[action];
       toast.hidden = false;
+      placeToast(button);
 
       // Перезапускаем полоску времени.
       toastBar.style.animation = "none";
@@ -194,10 +226,8 @@
           second.hidden = true;
           home.hidden = false;
         } else {
-          // Открываем второй экран.
-          result.textContent = action === "play"
-            ? "Вы нажали «Начать играть»"
-            : "Вы нажали «Присоединиться»";
+          // Открываем второй экран с результатом.
+          result.textContent = results[action];
           home.hidden = true;
           second.hidden = false;
         }
